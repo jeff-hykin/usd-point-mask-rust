@@ -225,7 +225,8 @@ fn write_label(out: &mut [u8], label: u32, big_endian: bool) {
 
 /// The new cloud, from a per-point label source (called once per point, in order).
 fn write(
-    posed: &PosedBody,
+    label_count: usize,
+    label_field_name: &str,
     cloud: &PointCloud,
     layout: &Layout,
     mode: Mode,
@@ -263,7 +264,7 @@ fn write(
             })
         }
         Mode::Label => {
-            let (datatype, size) = label_type(posed.label_names().len());
+            let (datatype, size) = label_type(label_count);
             let point_step = layout.point_step + size;
             let big_endian = cloud.is_bigendian;
             // sized once and filled in place: each output point is the input point then its label
@@ -278,7 +279,7 @@ fn write(
             let mut fields = Vec::with_capacity(cloud.fields.len() + 1);
             fields.extend_from_slice(&cloud.fields);
             fields.push(PointField {
-                name: posed.label_field_name().to_string(),
+                name: label_field_name.to_string(),
                 offset: cloud.point_step,
                 datatype,
                 count: 1,
@@ -301,12 +302,14 @@ fn write(
 /// [`Mode::Label`] appends the label field (named `posed.label_field_name()`, UINT8/16/32 at the old point_step).
 pub fn mask_cloud(posed: &PosedBody, cloud: &PointCloud, mode: Mode) -> Result<PointCloud, Error> {
     let layout = layout(cloud)?;
-    write(posed, cloud, &layout, mode, |p| posed.label(p))
+    let names = posed.label_names();
+    write(names.len(), posed.label_field_name(), cloud, &layout, mode, |p| posed.label(p))
 }
 
-/// [`mask_cloud`] from labels already computed (one per point, as [`cloud_labels`] gives).
+/// [`mask_cloud`] from labels already computed (one per point, as [`cloud_labels`] gives), for a body whose
+/// [`Body::label_names`](crate::Body::label_names) are `label_names`.
 pub fn mask_cloud_with_labels(
-    posed: &PosedBody,
+    label_names: &[String],
     cloud: &PointCloud,
     labels: &[u32],
     mode: Mode,
@@ -315,12 +318,13 @@ pub fn mask_cloud_with_labels(
     if labels.len() != layout.points {
         return Err(Error::BadLabels(format!("{} labels for {} points", labels.len(), layout.points)));
     }
-    let count = posed.label_names().len();
+    let count = label_names.len();
     if let Some(label) = labels.iter().find(|&&l| l as usize > count) {
         return Err(Error::BadLabels(format!("label {label} but the body has {count} links")));
     }
     let mut labels = labels.iter();
-    write(posed, cloud, &layout, mode, |_| labels.next().copied().unwrap_or(0))
+    let field_name = crate::label_field_name(label_names);
+    write(count, &field_name, cloud, &layout, mode, |_| labels.next().copied().unwrap_or(0))
 }
 
 #[cfg(test)]

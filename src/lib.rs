@@ -129,8 +129,8 @@ pub struct Body {
     padding_m: f64,
 }
 
-/// `["enum",["<name1>",...]]` with JSON string escaping.
-fn enum_field_name(names: &[String]) -> String {
+/// The label field's name for these label names: `["enum",["<name1>",...]]` with JSON string escaping.
+pub fn label_field_name(names: &[String]) -> String {
     let mut out = String::from(r#"["enum",["#);
     for (i, name) in names.iter().enumerate() {
         if i > 0 {
@@ -277,7 +277,7 @@ impl Body {
             .map(|&link| LabeledLink { link, shapes: shapes_of.get(link).cloned().unwrap_or_default() })
             .collect();
         let names: Vec<String> = owners.iter().filter_map(|&l| model.links.get(l).cloned()).collect();
-        let label_field = enum_field_name(&names);
+        let label_field = label_field_name(&names);
         Ok(Body {
             links: model.links,
             root,
@@ -511,7 +511,7 @@ mod tests {
     #[test]
     fn enum_field_names_escape_like_json() {
         let names = ["/a\"b".to_string(), "/c\\d\n\u{1}".to_string()];
-        assert_eq!(super::enum_field_name(&names), r#"["enum",["/a\"b","/c\\d\n\u0001"]]"#);
-        assert_eq!(super::enum_field_name(&[]), r#"["enum",[]]"#);
+        assert_eq!(super::label_field_name(&names), r#"["enum",["/a\"b","/c\\d\n\u0001"]]"#);
+        assert_eq!(super::label_field_name(&[]), r#"["enum",[]]"#);
     }
 }

@@ -129,10 +129,10 @@ fn precomputed_labels_give_the_same_clouds() {
     let labels = cloud_labels(&posed, &cloud).unwrap();
     assert_eq!(labels, [1, 2, 0, 2]);
     for mode in [Mode::Filter, Mode::Label] {
-        assert_eq!(mask_cloud_with_labels(&posed, &cloud, &labels, mode).unwrap(), mask_cloud(&posed, &cloud, mode).unwrap());
+        assert_eq!(mask_cloud_with_labels(posed.label_names(), &cloud, &labels, mode).unwrap(), mask_cloud(&posed, &cloud, mode).unwrap());
     }
-    assert!(matches!(mask_cloud_with_labels(&posed, &cloud, &[1], Mode::Filter), Err(Error::BadLabels(_))));
-    assert!(matches!(mask_cloud_with_labels(&posed, &cloud, &[0, 0, 0, 3], Mode::Label), Err(Error::BadLabels(_))));
+    assert!(matches!(mask_cloud_with_labels(posed.label_names(), &cloud, &[1], Mode::Filter), Err(Error::BadLabels(_))));
+    assert!(matches!(mask_cloud_with_labels(posed.label_names(), &cloud, &[0, 0, 0, 3], Mode::Label), Err(Error::BadLabels(_))));
 }
 
 #[test]
