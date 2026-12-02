@@ -1,0 +1,20 @@
+[package]
+name = "usd-point-mask"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.96"
+description = "Cut or label a robot's own body in point clouds, using the collision shapes of its USD (UsdPhysics rigid bodies and joints)"
+license = "Apache-2.0"
+repository = "https://github.com/jeff-hykin/usd-point-mask-rust"
+readme = "README.md"
+keywords = ["robotics", "usd", "pointcloud", "lidar", "self-filter"]
+categories = ["science::robotics"]
+include = ["src/**", "tests/**", "examples/**", "Cargo.toml", "README.md", "LICENSE"]
+
+[dependencies]
+openusd = "0.9"
+openusd-schemas = { version = "0.9", default-features = false, features = ["geom", "physics"] }
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
